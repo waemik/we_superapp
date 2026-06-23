@@ -1,0 +1,29 @@
+# «МЫ» — супер-апп (Telegram Mini App)
+# Dockerfile для Hugging Face Spaces (порт 7860)
+# Многоэтапная сборка: фронт (Vite) + API (Fastify) в одном образе
+
+# --- Этап 1: сборка фронта ---
+FROM node:24-alpine AS build-web
+WORKDIR /build
+COPY apps/web/package*.json apps/web/
+RUN cd apps/web && npm ci --no-audit --no-fund
+COPY apps/web/ apps/web/
+RUN cd apps/web && npm run build
+
+# --- Этап 2: продакшен ---
+FROM node:24-alpine
+WORKDIR /app
+
+COPY apps/api/package*.json ./
+RUN npm ci --production --no-audit --no-fund
+
+COPY apps/api/src/ ./src/
+COPY --from=build-web /build/apps/web/dist ./web/dist/
+
+ENV NODE_ENV=production
+# Hugging Face Spaces требует порт 7860
+ENV PORT=7860
+
+EXPOSE 7860
+
+CMD ["node", "--no-warnings", "src/server.js"]

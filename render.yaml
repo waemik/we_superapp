@@ -1,0 +1,20 @@
+# Render Blueprint для супер-аппа «МЫ».
+# Деплой: Render → New → Blueprint → выбрать репозиторий → задать BOT_TOKEN.
+# Один web-сервис: Fastify-бэк отдаёт и API, и собранный фронт (один origin).
+services:
+  - type: web
+    name: we-superapp
+    runtime: node
+    plan: free
+    # Сборка: ставим зависимости фронта, билдим его в apps/web/dist, ставим зависимости бэка.
+    buildCommand: npm install --prefix apps/web && npm run build --prefix apps/web && npm install --prefix apps/api
+    # Старт: бэк отдаёт API + статику фронта. Render сам передаёт PORT.
+    startCommand: npm start --prefix apps/api
+    healthCheckPath: /
+    envVars:
+      # Токен бота от @BotFather — задать вручную в Render (Secret), в git не коммитим.
+      - key: BOT_TOKEN
+        sync: false
+      # Секрет для подписи JWT — Render сгенерирует сам.
+      - key: JWT_SECRET
+        generateValue: true
